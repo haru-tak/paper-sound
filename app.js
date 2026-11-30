@@ -1,4 +1,4 @@
-// app.js — 撮って聴く（画面の操作）
+// app.js — paper-sound（画面の操作）
 'use strict';
 const $ = id => document.getElementById(id);
 const MAX_SIDE = 3000; // 計算に使う写真の長い辺

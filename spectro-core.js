@@ -1,4 +1,4 @@
-// spectro-core.js — 撮って聴くスペクトログラムの共通部品（ブラウザとNodeの両方で使う）
+// spectro-core.js — paper-sound のスペクトログラムの共通部品（ブラウザとNodeの両方で使う）
 // 決まりは spectro-spec.json。外部ライブラリなし。
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
