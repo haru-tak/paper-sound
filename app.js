@@ -27,7 +27,12 @@ async function loadBlob(blob) {
   let bmp;
   try { bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
   catch (e) { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(blob); }); }
-  const w0 = bmp.width, h0 = bmp.height, sc = Math.min(1, MAX_SIDE / Math.max(w0, h0));
+  await loadDrawable(bmp, bmp.width, bmp.height);
+}
+// 画像・動画のコマ（drawImageできるもの）を読む
+async function loadDrawable(bmp, w0, h0) {
+  if (stream) closeCam();
+  const sc = Math.min(1, MAX_SIDE / Math.max(w0, h0));
   photoCanvas = document.createElement('canvas');
   photoCanvas.width = Math.round(w0 * sc); photoCanvas.height = Math.round(h0 * sc);
   const pc = photoCanvas.getContext('2d', { willReadFrequently: true });
@@ -50,6 +55,31 @@ async function loadBlob(blob) {
   $('listen').disabled = false;
   draw();
 }
+// ---------- ページの中のカメラ（パソコンのカメラも使える。https か localhost が要る） ----------
+let stream = null;
+const video = $('video');
+$('live').onclick = async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('このブラウザではページの中のカメラが使えません。「撮る」か「写真を選ぶ」を使ってください'); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+  } catch (e) {
+    status(e.name === 'NotAllowedError' ? 'カメラの使用が許可されませんでした。ブラウザの設定で許可してください' : 'カメラを開けませんでした（' + e.name + '）');
+    return;
+  }
+  video.srcObject = stream; await video.play().catch(() => {});
+  $('livebox').classList.remove('hidden'); $('stage').classList.add('hidden');
+  status('枠に印刷の帯を合わせて「シャッター」を押してください。四隅の黒い印が枠の角に来るように');
+};
+function closeCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; $('livebox').classList.add('hidden'); }
+$('closecam').onclick = () => { closeCam(); status(''); };
+$('shutter').onclick = async () => {
+  if (!video.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video, 0, 0);
+  closeCam();
+  await loadDrawable(c, c.width, c.height);
+};
+
 $('cam').onchange = e => { if (e.target.files[0]) loadBlob(e.target.files[0]); e.target.value = ''; };
 $('pick').onchange = e => { if (e.target.files[0]) loadBlob(e.target.files[0]); e.target.value = ''; };
 $('sample').onchange = async e => {

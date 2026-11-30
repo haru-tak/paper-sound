@@ -23,6 +23,9 @@
   .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .1s; }
   #result canvas { width: 100%; display: block; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
   .hidden { display: none !important; }
+  .livewrap { position: relative; margin: 12px 0 0; border-radius: 8px; overflow: hidden; background: #111; }
+  #video { width: 100%; display: block; }
+  .guide { position: absolute; left: 8%; right: 8%; top: 50%; aspect-ratio: 2.527; transform: translateY(-50%); border: 2px dashed rgba(255,255,255,.85); border-radius: 4px; box-shadow: 0 0 0 9999px rgba(0,0,0,.25); pointer-events: none; }
   details { margin-top: 24px; font-size: .85rem; line-height: 1.7; color: #555; }
   code { font-size: .85em; }
 </style>
@@ -30,12 +33,18 @@
 <body>
 <main>
   <h1>paper-sound</h1>
-  <p class="lead">引き出しの頁に刷られた音の絵を撮ると、その音に戻ります。四隅の黒い印と下の濃さの目盛りが写るように、まっすぐ上から撮ってください。</p>
+  <p class="lead">紙に刷られた音の絵を撮ると、その音に戻ります。四隅の黒い印と下の濃さの目盛りが写るように、まっすぐ上から撮ってください。スマホは「撮る」、パソコンは「カメラ」が使えます。</p>
 
   <div class="row">
     <label class="btn primary">撮る<input id="cam" type="file" accept="image/*" capture="environment"></label>
+    <button id="live">カメラ</button>
     <label class="btn">写真を選ぶ<input id="pick" type="file" accept="image/*"></label>
     <select id="sample"><option value="">お試しの絵…</option></select>
+  </div>
+
+  <div id="livebox" class="hidden">
+    <div class="livewrap"><video id="video" playsinline muted autoplay></video><div class="guide"></div></div>
+    <div class="row"><button id="shutter" class="primary">シャッター</button><button id="closecam">閉じる</button></div>
   </div>
 
   <div id="stage" class="hidden"><canvas id="view"></canvas></div>
