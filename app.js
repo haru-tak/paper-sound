@@ -136,10 +136,10 @@ view.addEventListener('pointerup', () => { if (dragKey) { dragKey = null; choose
 $('listen').onclick = () => {
   if (!img || !corners || !spec) return;
   chooseSpec();
-  // 音の許可はボタンを押した瞬間に取る（iPhoneのため）
-  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-  audioCtx.resume();
-  const b = audioCtx.createBuffer(1, 1, 22050), s = audioCtx.createBufferSource(); s.buffer = b; s.connect(audioCtx.destination); s.start();
+  // 音の許可はボタンを押した瞬間に取る（iPhoneのため）。
+  // <audio> で鳴らすと、iPhoneの消音スイッチが入っていても鳴る
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  player.src = SILENT; player.play().catch(() => {});
 
   $('listen').disabled = true; $('again').disabled = true; $('save').disabled = true;
   if (worker) worker.terminate();
@@ -153,13 +153,26 @@ $('listen').onclick = () => {
   };
   worker.postMessage({ img: { width: img.width, height: img.height, data: img.data }, corners, spec, iters: 48 });
 };
+const player = $('player');
+let wavUrl = null;
+function wavBlob(y, sr) {
+  const n = y.length, b = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(y[i] * 32767))), true);
+  return new Blob([b], { type: 'audio/wav' });
+}
+const SILENT = URL.createObjectURL(wavBlob(new Float32Array(2205), 22050));
 function play() {
   if (!lastAudio) return;
-  const sr = spec.audio.sample_rate, buf = audioCtx.createBuffer(1, lastAudio.length, sr);
-  buf.copyToChannel(lastAudio, 0);
-  const src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(audioCtx.destination); src.start();
+  if (wavUrl) URL.revokeObjectURL(wavUrl);
+  wavUrl = URL.createObjectURL(wavBlob(lastAudio, spec.audio.sample_rate));
+  player.src = wavUrl;
+  $('playerbox').classList.remove('hidden');
+  player.play().then(() => status('鳴らしました'), () => status('できました。下の ▶ を押すと鳴ります'));
 }
-$('again').onclick = () => { audioCtx.resume(); play(); };
+$('again').onclick = () => { if (!lastAudio) return; player.currentTime = 0; player.play().catch(() => {}); };
 
 function showMatrix(v) {
   const T = spec.time.columns, F = spec.freq.rows, c = $('mat');
@@ -172,10 +185,5 @@ function showMatrix(v) {
 
 $('save').onclick = () => {
   if (!lastAudio) return;
-  const sr = spec.audio.sample_rate, n = lastAudio.length, b = new DataView(new ArrayBuffer(44 + n * 2));
-  const w = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
-  w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, Math.round(lastAudio[i] * 32767))), true);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); a.download = 'yomiai.wav'; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(wavBlob(lastAudio, spec.audio.sample_rate)); a.download = 'yomiai.wav'; a.click();
 };
