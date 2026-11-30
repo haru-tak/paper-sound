@@ -374,7 +374,13 @@
     const W = img.width, d = img.data;
     const lum = (x, y) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= img.height) return 255; const o = (y * W + x) * 4; return 0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2]; };
     const meanLum = (H, u, v, r) => { let a = 0, n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const [x, y] = applyH(H, u + i * r, v + j * r); a += lum(x, y); n++; } return a / n; };
-    let fallback = specs.find(s => !s.layout.version_dots) || specs[0];
+    // 1) 点が1つでも見えれば、その点を持つ版（ぼけて3つ数えられなくても取りこぼさない）
+    // 2) 点が見えなければ、四隅の印の縦横比がいちばん近い版
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const ratio = (dist(corners.TL, corners.TR) + dist(corners.BL, corners.BR)) / (dist(corners.TL, corners.BL) + dist(corners.TR, corners.BR));
+    const specRatio = s => { const c = s.layout.markers.centers; return (c.TR[0] - c.TL[0]) / (c.BL[1] - c.TL[1]); };
+    const byRatio = specs.slice().sort((a, b) => Math.abs(Math.log(ratio / specRatio(a))) - Math.abs(Math.log(ratio / specRatio(b))));
+    const dotted = [];
     for (const s of specs) {
       const D = s.layout.version_dots; if (!D) continue;
       const c = s.layout.markers.centers;
@@ -386,8 +392,10 @@
         if (dark < white * 0.6) count++; else break;
       }
       if (count === s.version) return s;
+      if (count > 0) dotted.push(s);
     }
-    return fallback;
+    if (dotted.length) return dotted.sort((a, b) => byRatio.indexOf(a) - byRatio.indexOf(b))[0];
+    return byRatio[0];
   }
 
   // ---------- 写真 → v の行列（デコード） ----------

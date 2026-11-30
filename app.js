@@ -148,7 +148,7 @@ $('listen').onclick = () => {
     const m = e.data;
     if (m.type === 'progress') status(m.msg, m.p);
     else if (m.type === 'matrix') showMatrix(m.v);
-    else if (m.type === 'audio') { lastAudio = m.y; play(); status('鳴らしました'); $('listen').disabled = false; $('again').disabled = false; $('save').disabled = false; }
+    else if (m.type === 'audio') { lastAudio = m.y; play(); $('listen').disabled = false; $('again').disabled = false; $('save').disabled = false; }
     else if (m.type === 'error') { status('うまく読めませんでした: ' + m.message.split('\n')[0]); $('listen').disabled = false; }
   };
   worker.postMessage({ img: { width: img.width, height: img.height, data: img.data }, corners, spec, iters: 48 });
@@ -170,7 +170,8 @@ function play() {
   wavUrl = URL.createObjectURL(wavBlob(lastAudio, spec.audio.sample_rate));
   player.src = wavUrl;
   $('playerbox').classList.remove('hidden');
-  player.play().then(() => status('鳴らしました'), () => status('できました。下の ▶ を押すと鳴ります'));
+  const info = '（' + verName(spec) + '・' + (lastAudio.length / spec.audio.sample_rate).toFixed(1) + '秒）';
+  player.play().then(() => status('鳴らしました' + info), () => status('できました' + info + '。下の ▶ を押すと鳴ります'));
 }
 $('again').onclick = () => { if (!lastAudio) return; player.currentTime = 0; player.play().catch(() => {}); };
 
