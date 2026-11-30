@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>撮って聴く</title>
+<style>
+  :root { --ink: #222; --paper: #faf8f3; --line: #d8d3c8; --accent: #3a6b4b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1 { font-size: 1.4rem; font-weight: 600; margin: 8px 0 4px; letter-spacing: .1em; }
+  p.lead { margin: 0 0 16px; font-size: .9rem; line-height: 1.7; color: #555; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  button, label.btn, select { font: inherit; font-size: 1rem; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button.primary, label.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  input[type=file] { display: none; }
+  #stage { position: relative; margin: 12px 0; touch-action: none; }
+  #view { width: 100%; display: block; border-radius: 8px; background: #ddd; }
+  #status { min-height: 1.6em; font-size: .95rem; margin: 8px 0; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .1s; }
+  #result canvas { width: 100%; display: block; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  .hidden { display: none !important; }
+  details { margin-top: 24px; font-size: .85rem; line-height: 1.7; color: #555; }
+  code { font-size: .85em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>撮って聴く</h1>
+  <p class="lead">引き出しの頁に刷られた音の絵を撮ると、その音に戻ります。四隅の黒い印と下の濃さの目盛りが写るように、まっすぐ上から撮ってください。</p>
+
+  <div class="row">
+    <label class="btn primary">撮る<input id="cam" type="file" accept="image/*" capture="environment"></label>
+    <label class="btn">写真を選ぶ<input id="pick" type="file" accept="image/*"></label>
+    <select id="sample"><option value="">お試しの絵…</option></select>
+  </div>
+
+  <div id="stage" class="hidden"><canvas id="view"></canvas></div>
+  <div id="status"></div>
+  <div class="bar"><div id="prog"></div></div>
+
+  <div class="row">
+    <button id="listen" class="primary" disabled>聴く</button>
+    <button id="again" disabled>もう一度</button>
+    <button id="save" disabled>wavを保存</button>
+  </div>
+
+  <div id="result" class="hidden">
+    <p style="font-size:.85rem;color:#555;margin:12px 0 4px">読み取った音の絵（濃いほど強い）</p>
+    <canvas id="mat"></canvas>
+  </div>
+
+  <details>
+    <summary>この仕組みについて</summary>
+    <p>縦は周波数（メル目盛り 50〜11000Hz を200行）、横は時間、色の濃さは強さ（70dBの幅）です。横は、ひと音の版（第3版）が2秒を400列、第2版が10秒を500列です。左上の印の右にある小さな点の数で版を見分けます（点が無ければ第2版）。写真から四隅の印を見つけて紙をまっすぐに戻し、目盛りの10色と比べて各マスの強さを読み、Griffin-Lim という方法で失われた位相を推し量って音にします。決まりはすべて <a href="spectro-spec-v3.json">spectro-spec-v3.json</a>・<a href="spectro-spec.json">spectro-spec.json</a> にあり、このページが無くなっても同じ手順で音に戻せます。</p>
+    <p>四隅が外れたときは、丸い点を指で動かして印の中心に合わせてください（右下が丸い印）。</p>
+  </details>
+</main>
+<script src="spectro-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

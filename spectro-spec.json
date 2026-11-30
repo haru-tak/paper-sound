@@ -1,0 +1,61 @@
+{
+  "name": "詠相楽器 撮って聴くスペクトログラム",
+  "version": 2,
+  "date": "2026-11-30",
+  "audio": {
+    "sample_rate": 22050,
+    "n_fft": 1024,
+    "hop": 256,
+    "window": "hann",
+    "note": "元の音(44.1kHz)は22.05kHzに落としてから解析する"
+  },
+  "time": {
+    "columns": 500,
+    "seconds": 10.0,
+    "note": "横＝時間。左端が0秒。1列＝20ミリ秒。列cの中心は (c+0.5)*0.02 秒。全楽器で同じ目盛り。音のない所は紙の白"
+  },
+  "freq": {
+    "rows": 200,
+    "scale": "mel",
+    "mel_formula": "mel = 2595 * log10(1 + f/700)",
+    "f_min": 50,
+    "f_max": 11000,
+    "note": "縦＝周波数。上が高い音。行r(上から0)の中心は mel(f_min) + (rows-1-r+0.5)/rows * (mel(f_max)-mel(f_min))"
+  },
+  "level": {
+    "db_range": 70,
+    "reference": "その音でいちばん強いマス＝0dB",
+    "formula": "v = (dB + 70) / 70 を0〜1に収める。v=0は紙の白（-70dB以下）",
+    "power": "マスの強さはパワー（振幅の2乗）の平均をdBにしたもの"
+  },
+  "color": {
+    "ramp": [
+      { "v": 0.0, "color": "紙の白 #FFFFFF" },
+      { "v": 0.5, "color": "楽器の色（colors.csv）" },
+      { "v": 1.0, "color": "楽器の色のRGBそれぞれに0.45を掛けた色" }
+    ],
+    "interpolation": "sRGBの0〜255の値でまっすぐ補間",
+    "scale_steps": 10,
+    "scale_values": "濃さの目盛りの i 番目（左から0）は v = i/9。0番は紙の白（細い灰色の枠だけ）",
+    "decode": "写真の各マスの色を、同じ写真に写った目盛り10色を順につないだ折れ線のいちばん近い点に写し、vを読む"
+  },
+  "layout": {
+    "unit": "u（マス1つ分の幅）",
+    "width": 556,
+    "height": 256,
+    "markers": {
+      "size": 16,
+      "centers": { "TL": [12, 12], "TR": [544, 12], "BL": [12, 244], "BR": [544, 244] },
+      "shapes": { "TL": "square", "TR": "square", "BL": "square", "BR": "circle" },
+      "note": "四隅の黒い印。右下だけ丸＝向きの目印。印の中心どうしを結ぶと射影変換が決まる"
+    },
+    "spectrogram": { "x": 28, "y": 28, "w": 500, "h": 200 },
+    "scale": { "x": 28, "y": 236, "swatch_w": 46, "swatch_h": 16, "pitch": 50 },
+    "white_ref": { "top_y": 24, "bottom_y": 232, "left_x": 24, "right_x": 532, "note": "紙の白を測る隙間。照明のむらをこれで割って消す" }
+  },
+  "print": {
+    "px_per_unit": 6,
+    "target_width_mm": 270,
+    "note": "画像は 3336×1536px。幅270mm前後で刷る（大きさは自由。縦横比は保つ）。印のまわり4u以上は何も置かない"
+  }
+}
